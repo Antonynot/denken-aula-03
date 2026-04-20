@@ -1,0 +1,1 @@
+CREATE TABLE job_log (id SERIAL PRIMARY KEY, job_name TEXT);

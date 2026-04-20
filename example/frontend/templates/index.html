@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Board Tracking Dashboard</title>
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; background: #0f172a; color: #e2e8f0; }
+    .container { max-width: 960px; margin: 40px auto; padding: 24px; }
+    h1 { margin-bottom: 8px; }
+    .subtitle { color: #94a3b8; margin-bottom: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .card, .stations { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 16px; }
+    .label { font-size: 12px; text-transform: uppercase; color: #94a3b8; margin-bottom: 8px; }
+    .value { font-size: 28px; font-weight: bold; }
+    .stations { margin-top: 24px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { text-align: left; padding: 12px 8px; border-bottom: 1px solid #334155; }
+    .ok { color: #4ade80; }
+    .warning { color: #fbbf24; }
+    .error { background: #7f1d1d; border: 1px solid #ef4444; padding: 16px; border-radius: 12px; margin-top: 16px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Board Tracking Dashboard</h1>
+    <div class="subtitle">Frontend served by Python. Data loaded from the API.</div>
+    <div id="error-box" class="error" style="display:none;"></div>
+    <div class="grid">
+      <div class="card"><div class="label">Line</div><div id="line-name" class="value">-</div></div>
+      <div class="card"><div class="label">Status</div><div id="line-status" class="value">-</div></div>
+      <div class="card"><div class="label">Boards Today</div><div id="boards-today" class="value">-</div></div>
+      <div class="card"><div class="label">Active Stations</div><div id="active-stations" class="value">-</div></div>
+    </div>
+    <div class="stations">
+      <div class="label">Stations</div>
+      <table>
+        <thead><tr><th>Station</th><th>Board</th><th>Result</th><th>Duration</th></tr></thead>
+        <tbody id="stations-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <script>
+    async function loadDashboard() {
+      try {
+        const response = await fetch("{{ api_base_url }}/dashboard");
+        const data = await response.json();
+
+        document.getElementById("line-name").textContent = data.line.name;
+        document.getElementById("line-status").textContent = data.line.status;
+        document.getElementById("boards-today").textContent = data.summary.boards_today;
+        document.getElementById("active-stations").textContent = data.summary.active_stations;
+
+        const tbody = document.getElementById("stations-body");
+        tbody.innerHTML = "";
+
+        data.stations.forEach((station) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${station.name}</td>
+            <td>${station.board_serial}</td>
+            <td class="${station.result === 'PASS' ? 'ok' : 'warning'}">${station.result}</td>
+            <td>${station.duration_seconds}s</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } catch (error) {
+        const box = document.getElementById("error-box");
+        box.style.display = "block";
+        box.textContent = "Frontend failed to render the dashboard.\n\n" + error;
+      }
+    }
+    loadDashboard();
+  </script>
+</body>
+</html>
